@@ -1,0 +1,13 @@
+all:
+  hosts:
+    cssh-host:
+      ansible_host: localhost
+      ansible_user: root
+      ansible_connection: local
+  children:
+    containerssh:
+      hosts:
+        cssh-host:
+          CONTAINERSSH_OAUTH2_CLIENT_ID: "github-client-id"
+          CONTAINERSSH_OAUTH2_CLIENT_SECRET: "github-client-secret"
+          CONTAINERSSH_OAUTH2_REQUIRE_ORG_MEMBERSHIP: "myorg"

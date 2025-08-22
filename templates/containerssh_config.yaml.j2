@@ -1,0 +1,42 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: containerssh-config
+  namespace: {{ CONTAINERSSH_NAMESPACE }}
+data:
+  config.yaml: |
+    ssh:
+      hostkeys:
+        - /etc/containerssh/host.key
+      banner: "{{ CONTAINERSSH_BANNER}}"
+    log:
+      level: "{{ CONTAINERSSH_LOG_LEVEL }}"
+    auth:
+      keyboardInteractive:
+        method: oauth2
+        oauth2:
+          clientId: "{{ CONTAINERSSH_OAUTH2_CLIENT_ID }}"
+          clientSecret: "{{ CONTAINERSSH_OAUTH2_CLIENT_SECRET }}"
+          provider: {{ CONTAINERSSH_OAUTH2_PROVIDER }}
+          github:
+            requireOrgMembership: "{{ CONTAINERSSH_OAUTH2_REQUIRE_ORG_MEMBERSHIP }}"
+    backend: kubernetes
+    configserver:
+      url: "http://config-server:8080"
+    kubernetes:
+      connection:
+        host: "kubernetes.default.svc"
+        bearerToken: "{{ containerssh_token }}"
+        cacert: |
+          {{ containerssh_ca_crt | indent(10) }}
+
+      pod:
+        metadata:
+          namespace: {{ CONTAINERSSH_GUEST_NAMESPACE }}
+        exposeAuthMetadataAsEnv:
+          GITHUB_USERNAME: "GITHUB_USERNAME"
+          containerssh_username: "containerssh_username"
+        spec:
+          containers:
+            - name: shell
+              image: {{ CONTAINERSSH_CONTAINER_IMAGE_DEFAULT }}

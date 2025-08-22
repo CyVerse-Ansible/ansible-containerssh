@@ -1,0 +1,85 @@
+---
+# tasks file for ansible-containerssh
+- name: FILE; Create the install directory
+  ansible.builtin.file:
+    path: "{{ CONTAINERSSH_INSTALL_DIR }}"
+    state: directory
+    mode: "0755"
+    owner: "root"
+    group: "root"
+
+- name: STAT; Get stats of the host key file
+  ansible.builtin.stat:
+    path: "{{ CONTAINERSSH_HOST_KEY_FILE }}"
+  register: st
+
+- name: SHELL; Generate a new host key
+  ansible.builtin.shell:
+    cmd: "openssl genrsa -out {{ CONTAINERSSH_HOST_KEY_FILE }} 4096"
+  when: not st.stat.exists
+
+- name: FILE; Change permission of the host key file
+  ansible.builtin.file:
+    path: "{{ CONTAINERSSH_HOST_KEY_FILE }}"
+    mode: "0600"
+    owner: "root"
+    group: "root"
+
+- name: SLURP; Read the host key file content
+  ansible.builtin.slurp:
+    path: "{{ CONTAINERSSH_HOST_KEY_FILE }}"
+  register: host_key_content
+
+- name: K8S_INFO; Get Kubernetes secret
+  kubernetes.core.k8s_info:
+    api_version: v1
+    kind: Secret
+    name: containerssh-secret
+    namespace: default
+  register: containerssh_secret
+
+- name: DEBUG; Print the secret
+  debug:
+    var: containerssh_secret.resources[0].data
+
+- name: Extract secret value
+  set_fact:
+    containerssh_ca_crt: "{{ containerssh_secret.resources[0].data['ca.crt'] | b64decode }}"
+    containerssh_token:  "{{ containerssh_secret.resources[0].data.token | b64decode }}"
+
+- name: TEMPLATE; Create the host key secret
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ CONTAINERSSH_INSTALL_DIR }}/{{ item }}"
+    mode: "0600"
+    owner: "root"
+    group: "root"
+  loop:
+    - "hostkey.yaml"
+    - "containerssh_config.yaml"
+    - "containerssh_guests_namespace.yaml"
+    - "service_role.yaml"
+
+- name: FILE; copy static kubernetes files
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ CONTAINERSSH_INSTALL_DIR }}/{{ item }}"
+  loop:
+    - "config-server.yaml"
+    - "containerssh.yaml"
+    - "service_account.yaml"
+
+- name: SHELL; Apply kubernetes files
+  ansible.builtin.shell:
+    cmd: "kubectl apply -f {{ CONTAINERSSH_INSTALL_DIR }}/{{ item }}"
+  loop:
+    - "hostkey.yaml"
+    - "containerssh_config.yaml"
+    - "containerssh_guests_namespace.yaml"
+    - "config-server.yaml"
+    - "containerssh.yaml"
+    - "service_account.yaml"
+    - "service_role.yaml"
+
+# installing system haproxy
+- include_tasks: haproxy.yaml

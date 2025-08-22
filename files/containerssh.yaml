@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: containerssh
+  labels:
+    app: containerssh
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: containerssh
+  template:
+    metadata:
+      labels:
+        app: containerssh
+    spec:
+      containers:
+      - name: containerssh
+        image: containerssh/containerssh:v0.5.2
+        ports:
+        - containerPort: 2222
+        volumeMounts:
+        - name: hostkey
+          mountPath: /etc/containerssh/host.key
+          subPath: host.key
+          readOnly: true
+        - name: config
+          mountPath: /etc/containerssh/config.yaml
+          subPath: config.yaml
+          readOnly: true
+      volumes:
+      - name: hostkey
+        secret:
+          secretName: containerssh-hostkey
+      - name: config
+        configMap:
+          name: containerssh-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: containerssh
+  labels:
+    app: containerssh
+spec:
+  type: ClusterIP
+  ports:
+  - port: 2222
+    targetPort: 2222
+    protocol: TCP
+    name: ssh
+  selector:
+    app: containerssh

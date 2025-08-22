@@ -1,0 +1,28 @@
+---
+- name: K8S_INFO; Get info on containerssh service
+  kubernetes.core.k8s_info:
+    api_version: v1
+    kind: Service
+    name: containerssh
+    namespace: default
+  register: containerssh_service
+
+- name: SET_FACT; Set the containerssh service clusterIP
+  set_fact:
+    containerssh_service_clusterIP: "{{ containerssh_service.resources[0].spec.clusterIP }}"
+
+- name: PACKAGE; Install haproxy
+  ansible.builtin.package:
+    name: haproxy
+    state: present
+
+- name: FILE; Create the haproxy config file
+  ansible.builtin.template:
+    src: "haproxy.cfg.j2"
+    dest: "/etc/haproxy/haproxy.cfg"
+    mode: "0600"
+    owner: "root"
+  notify:
+    - Restart haproxy
+
+

@@ -1,0 +1,22 @@
+global
+    log /dev/log    local0 notice
+    chroot /var/lib/haproxy
+    stats socket /run/haproxy/admin.sock mode 660 level admin expose-fd listeners
+    stats timeout 30s
+    user haproxy
+    group haproxy
+    daemon
+
+defaults
+    mode tcp
+    log global
+    timeout connect 5000ms
+    timeout client 50000ms
+    timeout server 50000ms
+
+listen ssh_proxy
+    bind *:{{ CONTAINERSSH_EXPOSE_PORT }}
+    mode tcp
+    option tcplog
+    balance roundrobin
+    server ssh_server1 {{ containerssh_service_clusterIP }}:2222 check

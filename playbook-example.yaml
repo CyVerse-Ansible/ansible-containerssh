@@ -1,0 +1,9 @@
+- name: Play setup containerssh
+  hosts: containerssh
+  tags: containerssh
+  become: true
+  gather_facts: true
+  tasks:
+    - name: IMPORT_ROLE; cyverse-ansible.containerssh
+      ansible.builtin.import_role:
+        name: cyverse-ansible.containerssh

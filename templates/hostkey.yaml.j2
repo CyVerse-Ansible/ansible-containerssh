@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: containerssh-hostkey
+  namespace: "{{ CONTAINERSSH_NAMESPACE }}"
+data:
+  host.key: "{{ host_key_content.content | b64encode }}"
