@@ -2,7 +2,7 @@ roles:
   - src: https://github.com/CyVerse-Ansible/ansible-containerssh.git
     name: cyverse-ansible.containerssh # Optional: if omitted, Ansible uses the repo name
     scm: git
-    version: master # Or a specific branch, tag, or commit hash
+    version: main # Or a specific branch, tag, or commit hash
 
 collections:
 - kubernetes.core
